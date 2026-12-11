@@ -127,11 +127,13 @@ jobs:
           name: 3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}
           path: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
           if-no-files-found: error
-      - name: Upload plugin ZIP
+      - name: Upload plugin package contents
         uses: actions/upload-artifact@v6
         with:
+          # Upload staged files directly. GitHub's artifact download is itself
+          # a ZIP, so this makes that downloaded ZIP the installable package.
           name: OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}
-          path: OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}.zip
+          path: stage/**
           if-no-files-found: error
 
       - name: Publish GitHub Release
