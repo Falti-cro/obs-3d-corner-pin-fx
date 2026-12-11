@@ -40,7 +40,7 @@ Q_DECLARE_METATYPE(OBSSource)
 namespace {
 constexpr int kPollIntervalMs = 150;
 constexpr const char *kFilterId = "3d_pinfx_filter";
-constexpr const char *kFilterName = "3D PinFX";
+constexpr const char *kFilterName = "3D Corner Pin FX";
 constexpr double kPreviewFrameThickness = 2.0;
 
 struct Corner { double x, y; };
