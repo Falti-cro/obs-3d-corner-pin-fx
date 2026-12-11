@@ -725,7 +725,7 @@ void pinfx_invalidate_queued_overlay_updates()
     overlayGeneration.fetch_add(1);
 }
 
-MODULE_EXPORT const char *obs_module_description(void){return "3D PinFX - perspective corner pin for OBS Studio";}
+MODULE_EXPORT const char *obs_module_description(void){return "3D Corner Pin FX - perspective corner pin for OBS Studio";}
 bool obs_module_load(void){
     pinfx_filter_info.id="3d_pinfx_filter";pinfx_filter_info.type=OBS_SOURCE_TYPE_FILTER;pinfx_filter_info.output_flags=OBS_SOURCE_VIDEO|OBS_SOURCE_SRGB;
     pinfx_filter_info.get_name=pinfx_filter_name;pinfx_filter_info.create=pinfx_filter_create;pinfx_filter_info.destroy=pinfx_filter_destroy;
