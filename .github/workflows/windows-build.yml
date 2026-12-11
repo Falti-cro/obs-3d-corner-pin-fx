@@ -1,9 +1,10 @@
-name: OBS 28.1.2 - Windows x64 - 3D PinFX
-run-name: "3D PinFX ${{ github.event_name }} - ${{ github.event.head_commit.message || github.event.pull_request.title || github.ref_name }} - #${{ github.run_number }}"
+name: 3D Corner Pin FX - Windows x64 (OBS 28.1.2)
+run-name: "3D-Corner-Pin-FX ${{ github.event_name }} - ${{ github.event.head_commit.message || github.event.pull_request.title || github.ref_name }} - #${{ github.run_number }}"
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -11,17 +12,99 @@ concurrency:
   group: 3d-pinfx-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
-    name: "Build 3D PinFX ${{ github.run_number }}.${{ github.run_attempt }} (OBS 28.1.2)"
+    name: "Build 3D-Corner-Pin-FX ${{ github.run_number }}.${{ github.run_attempt }} (OBS 28.1.2)"
     runs-on: windows-2022
     timeout-minutes: 120
     env:
-      PLUGIN_BUILD_VERSION: 0.1.${{ github.run_number }}.${{ github.run_attempt }}
+      PLUGIN_BUILD_VERSION: 0.2.0-dev
 
     steps:
       - name: Checkout plugin
         uses: actions/checkout@v5
+      - name: Set product version
+        shell: pwsh
+        run: |
+          $version = if ($env:GITHUB_REF -match '^refs/tags/v(.+)      - name: Restore OBS source checkout cache
+        id: obs-source-cache
+        uses: actions/cache@v5
+        with:
+          path: obs-sdk
+          key: obs28-source-28.1.2-windows-2022-v1
+      - name: Checkout OBS Studio 28.1.2
+        if: steps.obs-source-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: obsproject/obs-studio
+          ref: 28.1.2
+          path: obs-sdk
+          submodules: recursive
+      - name: Restore OBS SDK and Windows dependency cache
+        id: obs-sdk-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            obs-sdk/build64
+            obs-build-dependencies
+          key: obs28-windows-2022-msvc-sdk-v1
+      - name: Build OBS 28 SDK
+        if: steps.obs-sdk-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        working-directory: obs-sdk
+        run: |
+          $PSNativeCommandArgumentPassing = "Legacy"
+          $env:CFLAGS = "/wd5286 /wd5287"
+          $env:CXXFLAGS = "/wd5286 /wd5287"
+          ./CI/build-windows.ps1 -BuildArch x64 -BuildConfiguration Release
+          cmake --install build64 --config Release
+      - name: Configure 3D-Corner-Pin-FX
+        shell: pwsh
+        run: |
+          $sdk = Join-Path $pwd "obs-sdk"
+          cmake -S . -B build-plugin -A x64 -DOBS_SDK_ROOT="$sdk" -DPLUGIN_BUILD_VERSION="${{ env.PLUGIN_BUILD_VERSION }}"
+      - name: Build 3D-Corner-Pin-FX
+        run: cmake --build build-plugin --config Release
+      - name: Stage plugin package
+        shell: pwsh
+        run: |
+          $stage = Join-Path $pwd "stage"
+          cmake --install build-plugin --config Release --prefix $stage
+          $dll = Join-Path $stage "obs-plugins/64bit/obs-3d-pinfx.dll"
+          if (!(Test-Path $dll)) { throw "Plugin DLL not found: $dll" }
+          Get-ChildItem $stage -Recurse -File | ForEach-Object {
+            Write-Host ($_.FullName.Substring($stage.Length + 1))
+          }
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress --yes
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer-output | Out-Null
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler "/DPluginVersion=${{ env.PLUGIN_BUILD_VERSION }}" "installer/setup.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          $setup = "installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe"
+          if (!(Test-Path $setup)) { throw "Setup executable not found: $setup" }
+      - name: Upload Windows setup.exe
+        uses: actions/upload-artifact@v6
+        with:
+          name: 3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}
+          path: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
+          if-no-files-found: error
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v6
+        with:
+          name: OBS-3D-Corner-Pin-FX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
+          path: stage/**
+          if-no-files-found: error
+) { $Matches[1] } else { '0.2.0-dev' }
+          "PLUGIN_BUILD_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Restore OBS source checkout cache
         id: obs-source-cache
         uses: actions/cache@v5
@@ -54,12 +137,12 @@ jobs:
           $env:CXXFLAGS = "/wd5286 /wd5287"
           ./CI/build-windows.ps1 -BuildArch x64 -BuildConfiguration Release
           cmake --install build64 --config Release
-      - name: Configure 3D PinFX
+      - name: Configure 3D-Corner-Pin-FX
         shell: pwsh
         run: |
           $sdk = Join-Path $pwd "obs-sdk"
           cmake -S . -B build-plugin -A x64 -DOBS_SDK_ROOT="$sdk" -DPLUGIN_BUILD_VERSION="${{ env.PLUGIN_BUILD_VERSION }}"
-      - name: Build 3D PinFX
+      - name: Build 3D-Corner-Pin-FX
         run: cmake --build build-plugin --config Release
       - name: Stage plugin package
         shell: pwsh
@@ -82,17 +165,25 @@ jobs:
           if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
           & $compiler "/DPluginVersion=${{ env.PLUGIN_BUILD_VERSION }}" "installer/setup.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-          $setup = "installer-output/3D-PinFX-Setup-${{ env.PLUGIN_BUILD_VERSION }}.exe"
+          $setup = "installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe"
           if (!(Test-Path $setup)) { throw "Setup executable not found: $setup" }
       - name: Upload Windows setup.exe
         uses: actions/upload-artifact@v6
         with:
-          name: 3D-PinFX-Setup-${{ env.PLUGIN_BUILD_VERSION }}
-          path: installer-output/3D-PinFX-Setup-${{ env.PLUGIN_BUILD_VERSION }}.exe
+          name: 3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}
+          path: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
           if-no-files-found: error
       - name: Upload plugin package
         uses: actions/upload-artifact@v6
         with:
-          name: OBS-3D-PinFX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
+          name: OBS-3D-Corner-Pin-FX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
           path: stage/**
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 3D Corner Pin FX v${{ env.PLUGIN_BUILD_VERSION }}
+          generate_release_notes: true
+          files: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
