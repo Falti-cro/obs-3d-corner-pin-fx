@@ -37,7 +37,7 @@ struct PinFXFilter {
 };
 PinFXPreviewOverlay *previewOverlay=nullptr;
 std::atomic_uint64_t overlayGeneration{0};
-const char *pinfx_filter_name(void*){return "3D PinFX";}
+const char *pinfx_filter_name(void*){return "3D Corner Pin FX";}
 
 void queue_overlay_target(obs_source_t *parent,bool clear){
     obs_weak_source_t *weak=parent?obs_source_get_weak_source(parent):nullptr;
