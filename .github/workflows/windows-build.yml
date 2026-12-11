@@ -115,7 +115,7 @@ jobs:
       - name: Upload plugin package
         uses: actions/upload-artifact@v6
         with:
-          name: 3D-Corner-Pin-FX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
+          name: 3D-Corner-Pin-FX-OBS28.1.2-windows-x64-v${{ env.PLUGIN_BUILD_VERSION }}
           path: stage/**
           if-no-files-found: error
 
