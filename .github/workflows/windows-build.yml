@@ -1,5 +1,5 @@
 name: 3D Corner Pin FX - Windows x64 (OBS 28.1.2)
-run-name: "3D-Corner-Pin-FX ${{ github.event_name }} - ${{ github.event.head_commit.message || github.event.pull_request.title || github.ref_name }} - #${{ github.run_number }}"
+run-name: "3D PinFX ${{ github.event_name }} - ${{ github.event.head_commit.message || github.event.pull_request.title || github.ref_name }} - #${{ github.run_number }}"
 
 on:
   push:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    name: "Build 3D-Corner-Pin-FX ${{ github.run_number }}.${{ github.run_attempt }} (OBS 28.1.2)"
+    name: "Build 3D PinFX ${{ github.run_number }}.${{ github.run_attempt }} (OBS 28.1.2)"
     runs-on: windows-2022
     timeout-minutes: 120
     env:
@@ -35,7 +35,20 @@ jobs:
             $version = '0.2.0-dev'
           }
           "PLUGIN_BUILD_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-
+      - name: Restore OBS source checkout cache
+        id: obs-source-cache
+        uses: actions/cache@v5
+        with:
+          path: obs-sdk
+          key: obs28-source-28.1.2-windows-2022-v1
+      - name: Checkout OBS Studio 28.1.2
+        if: steps.obs-source-cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@v5
+        with:
+          repository: obsproject/obs-studio
+          ref: 28.1.2
+          path: obs-sdk
+          submodules: recursive
       - name: Restore OBS SDK and Windows dependency cache
         id: obs-sdk-cache
         uses: actions/cache@v5
@@ -54,12 +67,12 @@ jobs:
           $env:CXXFLAGS = "/wd5286 /wd5287"
           ./CI/build-windows.ps1 -BuildArch x64 -BuildConfiguration Release
           cmake --install build64 --config Release
-      - name: Configure 3D-Corner-Pin-FX
+      - name: Configure 3D PinFX
         shell: pwsh
         run: |
           $sdk = Join-Path $pwd "obs-sdk"
           cmake -S . -B build-plugin -A x64 -DOBS_SDK_ROOT="$sdk" -DPLUGIN_BUILD_VERSION="${{ env.PLUGIN_BUILD_VERSION }}"
-      - name: Build 3D-Corner-Pin-FX
+      - name: Build 3D PinFX
         run: cmake --build build-plugin --config Release
       - name: Stage plugin package
         shell: pwsh
@@ -93,11 +106,9 @@ jobs:
       - name: Upload plugin package
         uses: actions/upload-artifact@v6
         with:
-          name: OBS-3D-Corner-Pin-FX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
+          name: 3D-Corner-Pin-FX-OBS28.1.2-windows-x64-${{ env.PLUGIN_BUILD_VERSION }}
           path: stage/**
           if-no-files-found: error
-) { $Matches[1] } else { '0.2.0-dev' }
-          "PLUGIN_BUILD_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
