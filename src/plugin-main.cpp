@@ -731,7 +731,7 @@ bool obs_module_load(void){
     pinfx_filter_info.get_name=pinfx_filter_name;pinfx_filter_info.create=pinfx_filter_create;pinfx_filter_info.destroy=pinfx_filter_destroy;
     pinfx_filter_info.get_properties=pinfx_filter_properties;pinfx_filter_info.get_defaults=pinfx_filter_defaults;
     pinfx_filter_info.update=pinfx_filter_update;pinfx_filter_info.video_render=pinfx_filter_video_render;pinfx_filter_info.video_tick=pinfx_filter_video_tick;pinfx_filter_info.filter_remove=pinfx_filter_remove;
-    obs_register_source(&pinfx_filter_info);blog(LOG_INFO,"[3d-pinfx] Filter registered (build %s)",PLUGIN_BUILD_VERSION);
+    obs_register_source(&pinfx_filter_info);blog(LOG_INFO,"[3D Corner Pin FX] loaded version %s",PLUGIN_BUILD_VERSION);
     previewOverlay=new PinFXPreviewOverlay(QApplication::instance());previewOverlay->start();return true;
 }
 void obs_module_unload(void){delete previewOverlay;previewOverlay=nullptr;}

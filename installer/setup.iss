@@ -9,7 +9,7 @@ AppVersion={#PluginVersion}
 AppPublisher=Falti-cro
 DefaultDirName={autopf}\obs-studio
 DefaultGroupName=3D Corner Pin FX
-UninstallDisplayIcon={app}\obs-plugins\64bit\obs-3d-pinfx.dll
+UninstallDisplayIcon={app}\obs-plugins\64bit\obs-3d-corner-pin-fx.dll
 OutputDir=..\installer-output
 OutputBaseFilename=3D-Corner-Pin-FX-Setup-v{#PluginVersion}
 Compression=lzma2
@@ -23,7 +23,7 @@ CloseApplications=yes
 RestartApplications=no
 
 [Files]
-Source: "..\stage\obs-plugins\64bit\obs-3d-pinfx.dll"; DestDir: "{app}\obs-plugins\64bit"; Flags: ignoreversion
+Source: "..\stage\obs-plugins\64bit\obs-3d-corner-pin-fx.dll"; DestDir: "{app}\obs-plugins\64bit"; Flags: ignoreversion
 
 [Messages]
 WelcomeLabel2=This will install 3D Corner Pin FX for OBS Studio.\n\nPlease close OBS Studio before continuing.

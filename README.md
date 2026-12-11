@@ -28,9 +28,10 @@ The filter keeps the quad valid while it is being edited; corners cannot be drag
 
 ## Installation
 
-Download the latest installer from [GitHub Releases](https://github.com/Falti-cro/obs-3d-corner-pin-fx/releases):
+Download either package from [GitHub Releases](https://github.com/Falti-cro/obs-3d-corner-pin-fx/releases):
 
-**3D-Corner-Pin-FX-Setup-vX.Y.Z.exe**
+- **OBS-3D-Corner-Pin-FX-vX.Y.Z.zip** — manual installation.
+- **3D-Corner-Pin-FX-Setup-vX.Y.Z.exe** — Windows installer.
 
 Close OBS Studio before installing, then restart OBS.
 

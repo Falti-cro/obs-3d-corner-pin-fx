@@ -88,10 +88,25 @@ jobs:
         run: |
           $stage = Join-Path $pwd "stage"
           cmake --install build-plugin --config Release --prefix $stage
-          $dll = Join-Path $stage "obs-plugins/64bit/obs-3d-pinfx.dll"
+          $dll = Join-Path $stage "obs-plugins/64bit/obs-3d-corner-pin-fx.dll"
           if (!(Test-Path $dll)) { throw "Plugin DLL not found: $dll" }
           Get-ChildItem $stage -Recurse -File | ForEach-Object {
             Write-Host ($_.FullName.Substring($stage.Length + 1))
+          }
+      - name: Create plugin ZIP
+        shell: pwsh
+        run: |
+          $zip = "OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}.zip"
+          Compress-Archive -Path "stage/*" -DestinationPath $zip -Force
+          if (!(Test-Path $zip)) { throw "Plugin ZIP was not created: $zip" }
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            $entries = $archive.Entries.FullName
+            if (!($entries | Where-Object { $_ -eq "obs-plugins/64bit/obs-3d-corner-pin-fx.dll" })) {
+              throw "Expected DLL missing from ZIP root structure"
+            }
+          } finally {
+            $archive.Dispose()
           }
       - name: Install Inno Setup
         shell: pwsh
@@ -112,11 +127,11 @@ jobs:
           name: 3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}
           path: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
           if-no-files-found: error
-      - name: Upload plugin package
+      - name: Upload plugin ZIP
         uses: actions/upload-artifact@v6
         with:
-          name: 3D-Corner-Pin-FX-OBS28.1.2-windows-x64-v${{ env.PLUGIN_BUILD_VERSION }}
-          path: stage/**
+          name: OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}
+          path: OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}.zip
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -127,4 +142,6 @@ jobs:
           generate_release_notes: true
           tag_name: v${{ env.PLUGIN_BUILD_VERSION }}
           target_commitish: ${{ github.sha }}
-          files: installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
+          files: |
+            OBS-3D-Corner-Pin-FX-v${{ env.PLUGIN_BUILD_VERSION }}.zip
+            installer-output/3D-Corner-Pin-FX-Setup-v${{ env.PLUGIN_BUILD_VERSION }}.exe
